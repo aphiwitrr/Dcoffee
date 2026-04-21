@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: dcoffee_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: dcoffee_db
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./backend-master/seed.sql:/docker-entrypoint-initdb.d/seed.sql
+      - db_data:/var/lib/mysql
+    networks:
+      - dcoffee_network
+
+  backend:
+    build:
+      context: ./backend-master
+    container_name: dcoffee_backend
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend-master:/app
+      - /app/node_modules
+    depends_on:
+      - db
+    networks:
+      - dcoffee_network
+
+  frontend:
+    build:
+      context: ./frontend-master
+    container_name: dcoffee_frontend
+    restart: always
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend-master:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - dcoffee_network
+
+volumes:
+  db_data:
+
+networks:
+  dcoffee_network:
+    driver: bridge
